@@ -1,5 +1,9 @@
-import requests
 import json
+import logging
+
+import requests
+
+logger = logging.getLogger(__name__)
 
 
 
@@ -21,8 +25,7 @@ def get_genome(id):
         raise ValueError(msg)
 
     else:
-        print(f'Error loading genomes {r.status_code}')
-        return None
+        raise ConnectionError(f'Error loading genomes from {genomes_url}: HTTP {r.status_code}')
 
 
 

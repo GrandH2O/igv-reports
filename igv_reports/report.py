@@ -31,11 +31,8 @@ def create_report(args):
     # Read filter config if provided
     filter_config = None
     if args.tabulator and args.filter_config:
-        try:
-            with open(args.filter_config, 'r') as f:
-                filter_config = yaml.safe_load(f)
-        except Exception as e:
-            print(f"Error reading filter config: {e}")
+        with open(args.filter_config, 'r') as f:
+            filter_config = yaml.safe_load(f)
 
     # Read the variant data -- this populates the variant table and defines the corresponding regions
 

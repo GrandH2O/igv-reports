@@ -1,7 +1,10 @@
 import json
+import logging
 import sys
 import html
 from .feature import parse
+
+logger = logging.getLogger(__name__)
 
 
 class GenericTable:
@@ -64,7 +67,7 @@ class GenericTable:
 
             j = json.load(json_file)
 
-            header = j["columnns"] if "columns" in j else ['Fusion', "# Long Reads", 'Junction Reads',
+            header = j["columns"] if "columns" in j else ['Fusion', "# Long Reads", 'Junction Reads',
                                                            'Spanning Fragments', "Expr Level (FFPM)", 'Splice Type',
                                                            'Left Gene', 'Left Breakpoint', 'Right Breakpoint',
                                                            "Annotations"]
@@ -106,8 +109,8 @@ class GenericTable:
                 try:
                     idx = self.header.index(h)
                     indeces.append(idx)
-                except:
-                    print(f"Column {h} is not present")
+                except ValueError:
+                    logger.warning("Column '%s' is not present in header", h)
 
         for i in indeces:
             obj["headers"].append(html.escape(self.header[i]))
