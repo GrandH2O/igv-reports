@@ -58,3 +58,6 @@ def get_content_as_utf8(source):
     """
     f = getstream(source)
     return f.read()
+
+
+

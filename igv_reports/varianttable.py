@@ -2,6 +2,7 @@ import json
 import pysam
 import html
 from .feature import Feature
+from .table_utils import expand_info_headers, normalize_json as _normalize_json, parse_info_string
 
 
 
@@ -155,35 +156,15 @@ class VariantTable:
 
     def normalize_json(self, json_array):
 
-        headers =  ['unique_id', 'CHROM', 'POSITION', 'CHROM2', 'POSITION2', 'REF', 'ALT', 'ID'] if self.chr2_present else ['unique_id', 'CHROM', 'POSITION', 'REF', 'ALT', 'ID']
-        if self.info_fields is not None:
-            for h in self.info_fields:
-                if h == 'ANN':
-                    headers = headers + ['GENE', 'EFFECTS', 'IMPACT', 'TRANSCRIPT', 'GENE_ID', 'PROTEIN ALTERATION',
-                                         'DNA ALTERATION']
-                else:
-                    headers.append(h)
+        headers = ['unique_id', 'CHROM', 'POSITION', 'CHROM2', 'POSITION2', 'REF', 'ALT', 'ID'] if self.chr2_present else ['unique_id', 'CHROM', 'POSITION', 'REF', 'ALT', 'ID']
+        expand_info_headers(self.info_fields, headers)
 
         if self.samples is not None and self.sample_fields is not None:
             for s in self.samples:
                 for f in self.sample_fields:
-                    h = f'{s}:{f}'
-                    headers.append(h)
+                    headers.append(f'{s}:{f}')
 
-        rows = []
-        for json in json_array:
-            r = []
-            for h in headers:
-                if h in json:
-                    r.append(json[h])
-                else:
-                    r.append("")
-            rows.append(r)
-
-        return {
-            "headers": headers,
-            "rows": rows
-        }
+        return _normalize_json(headers, json_array)
 
 
 def render_value(v):
@@ -268,11 +249,5 @@ def create_link(url):
 #1	564466	26582	N	<TRA>	.	PASS	PRECISE;SVMETHOD=Snifflesv1.0.2;CHR2=MT;END=3916;STD_quant_start=198.695999;STD_quant_stop=234.736235;Kurtosis_quant_start=0.913054;Kurtosis_quant_stop=-0.183504;SVTYPE=TRA;SUPTYPE=SR;SVLEN=-1199826434;STRANDS=-+;STRANDS2=2,9,2,9;RE=11	GT:DR:DV	./.:.:11
 def parse_info_fields(record):
     tokens = record.split('\t')
-    info_fields = tokens[7].split(';')
-    info = {}
-    for ifield in info_fields:
-        key_value = ifield.split("=")
-        if len(key_value) == 2:
-            info[key_value[0]] = key_value[1]
-    return info
+    return parse_info_string(tokens[7])
 

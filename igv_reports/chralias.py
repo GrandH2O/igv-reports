@@ -1,5 +1,15 @@
 
 
+class ChrAliasMixin:
+    """Mixin providing chromosome alias lookup via self.aliastable."""
+
+    def get_chrname(self, c):
+        if c in self.aliastable:
+            return self.aliastable[c]
+        else:
+            return c
+
+
 def build_aliastable(chrs):
 
     chralias = {}
@@ -33,3 +43,26 @@ def get_alias(c):
             return 'MT'
         else:
             return f'chr{c}'
+
+
+def fetch_with_alias_fallback(fetch_fn, chr, start, end, aliastable, filename=None):
+    """Try fetch_fn(chr, start, end); on ValueError retry with chr alias.
+
+    Updates aliastable on success/failure. Returns result or [].
+    """
+    if chr is None:
+        return []
+
+    try:
+        return fetch_fn(chr, start, end)
+    except ValueError:
+        try:
+            alias = get_alias(chr)
+            value = fetch_fn(alias, start, end)
+            aliastable[chr] = alias
+            return value
+        except ValueError:
+            aliastable[chr] = None
+            fname = filename or 'unknown'
+            print(f'WARNING: No data with sequence name {chr} found in file {fname}')
+            return []

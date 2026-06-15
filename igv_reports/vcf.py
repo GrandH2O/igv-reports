@@ -1,9 +1,10 @@
 import pysam
 from igv_reports.featureTree import FeatureTree
-from igv_reports.chralias import build_aliastable, get_alias
+from igv_reports.chralias import build_aliastable, get_alias, ChrAliasMixin, fetch_with_alias_fallback
+from igv_reports.table_utils import parse_info_string
 
 
-class VcfReader:
+class VcfReader(ChrAliasMixin):
 
     def __init__(self, path):
 
@@ -51,10 +52,6 @@ class VcfReader:
 
         return fileString
 
-    '''
-    Wrap pysam fetch with workaround for non-indexed files. This exact logic is repeated in feature.py.
-    '''
-
     def fetch(self, chr, start, end):
 
         if chr is None:
@@ -62,31 +59,13 @@ class VcfReader:
 
         vcf = self.file
         if vcf.index is not None:
-            try:
-                return list(vcf.fetch(chr, start, end))
-            except ValueError:
-
-                # Possible chr alias error (e.g. 1 vs chr1)
-                try:
-                    alias = get_alias(chr)
-                    value = vcf.fetch(alias, start, end)
-                    self.aliastable[chr] = alias
-                    return value
-                except ValueError:
-                    self.aliastable[chr] = None
-                    print(f'WARNING: No data with sequence name {chr} found in file {vcf.filename}')
-                    return []
+            def _fetch(c, s, e):
+                return list(vcf.fetch(c, s, e))
+            return fetch_with_alias_fallback(_fetch, chr, start, end, self.aliastable, vcf.filename)
 
         else:
             nodes = self.feature_tree.query(chr, start, end)
             return list(filter(lambda rec: rec.stop >= start and rec.start <= end, map(lambda node: node.data.record, nodes)))
-
-    def get_chrname(self, c):
-        if c in self.aliastable:
-            return self.aliastable[c]
-        else:
-            return c
-
 
 class TreeNode:
 
@@ -99,13 +78,7 @@ class TreeNode:
 
 def parse_info(record):
     info_str = str(record).split('\t')[7]
-    fields = info_str.split(';')
-    info_dict = {}
-    for f in fields:
-        kv = f.split('=')
-        if len(kv) == 2:
-            info_dict[kv[0]] = kv[1]
-    return info_dict
+    return parse_info_string(info_str)
 
 
 def get_contigs(data):
