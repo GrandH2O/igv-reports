@@ -81,14 +81,18 @@ class JunctionBedTable:
         unique_id = 1
         session_id = 1
         viewport_to_session_id = {}
+        _ALLOWED_ATTRS = frozenset({'viewport', 'session_id'})
         for f in featureList:
             #expand name field
+            f.extra = {}
             name_tokens = f.name.split(";")
             for token in name_tokens:
                 kv = token.split("=")
                 key = kv[0]
                 value = kv[1]
-                setattr(f, key, value)
+                if key in _ALLOWED_ATTRS:
+                    setattr(f, key, value)
+                f.extra[key] = value
 
             # Junction report variants are defined in rows with "viewport" attributes.  Its possible multiple variants
             # share the same viewport, if this is the case they can share a session. This is a space optimization.

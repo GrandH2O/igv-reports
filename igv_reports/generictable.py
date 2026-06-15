@@ -106,7 +106,7 @@ class GenericTable:
                 try:
                     idx = self.header.index(h)
                     indeces.append(idx)
-                except:
+                except ValueError:
                     print(f"Column {h} is not present")
 
         for i in indeces:
