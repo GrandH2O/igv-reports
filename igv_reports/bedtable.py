@@ -1,6 +1,7 @@
 import json
 import html
 from .feature import parse
+from .table_utils import expand_info_headers, normalize_json as _normalize_json
 
 
 class BedTable:
@@ -153,24 +154,5 @@ class JunctionBedTable:
 def normalize_json(info_fields, json_array):
 
     headers = ['unique_id', 'CHROM', 'POSITION', 'REF', 'ALT', 'ID']
-    if info_fields is not None:
-        for h in info_fields:
-            if h == 'ANN':
-                headers = headers + [ 'GENE', 'EFFECTS', 'IMPACT', 'TRANSCRIPT', 'GENE_ID', 'PROTEIN ALTERATION', 'DNA ALTERATION']
-            else:
-                headers.append(h)
-
-    rows = []
-    for json in json_array:
-        r = []
-        for h in headers:
-            if h in json:
-                r.append(json[h])
-            else:
-                r.append("")
-        rows.append(r)
-
-    return {
-        "headers": headers,
-        "rows": rows
-    }
+    expand_info_headers(info_fields, headers)
+    return _normalize_json(headers, json_array)

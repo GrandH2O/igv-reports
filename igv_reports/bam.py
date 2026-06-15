@@ -2,9 +2,9 @@ import os
 
 import pysam
 import tempfile
-from igv_reports.chralias import build_aliastable
+from igv_reports.chralias import build_aliastable, ChrAliasMixin
 
-class BamReader:
+class BamReader(ChrAliasMixin):
 
     def __init__(self, filetype, filename, args = None):
         self.filtetype = filetype
@@ -83,14 +83,6 @@ class BamReader:
         finally:
             os.remove(sam_filename)
         return bam_bytes
-
-
-
-    def get_chrname(self, c):
-        if c in self.aliastable:
-            return self.aliastable[c]
-        else:
-            return c
 
 
 

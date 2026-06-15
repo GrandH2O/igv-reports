@@ -1,6 +1,6 @@
 import pysam
 from igv_reports.featureTree import FeatureTree
-from igv_reports.chralias import get_alias
+from igv_reports.chralias import get_alias, ChrAliasMixin, fetch_with_alias_fallback
 from igv_reports.stream import getstream
 
 class Feature:
@@ -38,7 +38,7 @@ def get_featurereader(config):
 Tabix indexed file reader
 '''
 
-class TabixFeatureReader:
+class TabixFeatureReader(ChrAliasMixin):
 
     def __init__(self, tabix):
         self.file = tabix
@@ -71,35 +71,17 @@ class TabixFeatureReader:
             return []
 
         tb = self.file
-        try:
-            range_string = f'{chr}:{start}-{end}'
-            return tb.fetch(range_string)
 
-        except ValueError:
-            # Possible chr alias error (e.g. 1 vs chr1)
-            try:
-                alias = get_alias(chr)
-                range_string = f'{alias}:{start}-{end}'
-                value = tb.fetch(range_string)
-                self.aliastable[chr] = alias
-                return value
-            except ValueError:
-                self.aliastable[chr] = None
-                print(f'WARNING: No data with sequence name {chr} found in file {self.file.filename}')
-                return []
+        def _do_fetch(c, s, e):
+            return tb.fetch(f'{c}:{s}-{e}')
 
-    def get_chrname(self, c):
-        if c in self.aliastable:
-            return self.aliastable[c]
-        else:
-            return c
-
+        return fetch_with_alias_fallback(_do_fetch, chr, start, end, self.aliastable, tb.filename)
 
 '''
 Non-indexed file reader.  Emulates a tabix style query interface
 '''
 
-class FeatureReader:
+class FeatureReader(ChrAliasMixin):
 
     def __init__(self, file):
 
@@ -156,18 +138,11 @@ class FeatureReader:
             content += f.text
         return content
 
-    def get_chrname(self, c):
-        if c in self.aliastable:
-            return self.aliastable[c]
-        else:
-            return c
-
-
 '''
 A "mock reader" initialized with a list of bed features
 '''
 
-class MockReader:
+class MockReader(ChrAliasMixin):
 
     def __init__(self, features):
         self.features = features
@@ -211,12 +186,6 @@ class MockReader:
                 content += f"{chr}\t{f.start}\t{f.end}\n"
             return content
 
-    def get_chrname(self, c):
-        if c in self.aliastable:
-            return self.aliastable[c]
-        else:
-            return c
-
 def parse(path, format=None, reader=None):
     '''
     Parse a feature file and return an array of feature objects.  Supported formats are bed, gff, and gtf.
@@ -255,71 +224,64 @@ def parse(path, format=None, reader=None):
             f.close()
 
 
-def parse_bed(f, reader=None):
-    features = []
+def _iter_data_lines(f, reader=None):
+    """Yield (line, tokens) for non-header/comment lines, capturing track lines on reader."""
     for line in f:
         if line.startswith("track") and reader is not None:
             reader.trackline = line
         elif not (line.startswith('#') or line.startswith('track') or line.startswith('browser')):
             tokens = line.rstrip('\n').rstrip('\r').split('\t')
-            if len(tokens) >= 3:
-                chr = tokens[0]
-                start = int(tokens[1])
-                if start < 0:
-                    continue
-                end = int(tokens[2])
-                name = tokens[3] if len(tokens) > 3 else ''
-                features.append(Feature(chr, start, end, line, name))
+            yield line, tokens
+
+
+def parse_bed(f, reader=None):
+    features = []
+    for line, tokens in _iter_data_lines(f, reader):
+        if len(tokens) >= 3:
+            chr = tokens[0]
+            start = int(tokens[1])
+            if start < 0:
+                continue
+            end = int(tokens[2])
+            name = tokens[3] if len(tokens) > 3 else ''
+            features.append(Feature(chr, start, end, line, name))
     return features
 
 def parse_bedgraph(f, reader=None):
     features = []
-    for line in f:
-        if line.startswith("track") and reader is not None:
-            reader.trackline = line
-        elif not (line.startswith('#') or line.startswith('track') or line.startswith('browser')):
-            tokens = line.rstrip('\n').rstrip('\r').split('\t')
-            if len(tokens) >= 3:
-                chr = tokens[0]
-                start = int(tokens[1])
-                end = int(tokens[2])
-                name = ''
-                features.append(Feature(chr, start, end, line))
+    for line, tokens in _iter_data_lines(f, reader):
+        if len(tokens) >= 3:
+            chr = tokens[0]
+            start = int(tokens[1])
+            end = int(tokens[2])
+            features.append(Feature(chr, start, end, line))
     return features
 
 
 def parse_refgene(f, reader=None):
     features = []
-    for line in f:
-        if line.startswith("track") and reader is not None:
-            reader.trackline = line
-        elif not (line.startswith('#') or line.startswith('track') or line.startswith('browser')):
-            tokens = line.rstrip('\n').rstrip('\r').split('\t')
-            if len(tokens) >= 3:
-                chr = tokens[2]
-                start = int(tokens[4])
-                end = int(tokens[5])
-                name = tokens[12] if len(tokens) > 12 else ''
-                features.append(Feature(chr, start, end, line, name))
+    for line, tokens in _iter_data_lines(f, reader):
+        if len(tokens) >= 3:
+            chr = tokens[2]
+            start = int(tokens[4])
+            end = int(tokens[5])
+            name = tokens[12] if len(tokens) > 12 else ''
+            features.append(Feature(chr, start, end, line, name))
     return features
 
 
 def parse_bedpe(f, reader=None):
     features = []
-    for line in f:
-        if line.startswith("track") and reader is not None:
-            reader.trackline = line
-        elif not (line.startswith('#') or line.startswith('track') or line.startswith('browser')):
-            tokens = line.rstrip('\n').rstrip('\r').split('\t')
-            if len(tokens) >= 6:
-                chr = tokens[0]
-                start = int(tokens[1])
-                end = int(tokens[2])
-                chr2 = tokens[3]
-                start2 = int(tokens[4])
-                end2 = int(tokens[5])
-                name = tokens[6] if len(tokens) > 6 else ''
-                features.append(Feature(chr, start, end, line, name, chr2, start2, end2))
+    for line, tokens in _iter_data_lines(f, reader):
+        if len(tokens) >= 6:
+            chr = tokens[0]
+            start = int(tokens[1])
+            end = int(tokens[2])
+            chr2 = tokens[3]
+            start2 = int(tokens[4])
+            end2 = int(tokens[5])
+            name = tokens[6] if len(tokens) > 6 else ''
+            features.append(Feature(chr, start, end, line, name, chr2, start2, end2))
     return features
 
 
@@ -330,7 +292,6 @@ def parse_gff(f, reader=None):
             reader.headerLines.append(line)
         elif not (line.startswith('#') or line.startswith('track') or line.startswith('browser')):
             tokens = line.rstrip('\n').rstrip('\r').split('\t')
-            # if we encounter a blank or malformed line (no start and end coords), skip it
             if len(tokens) < 5:
                 continue
             chr = tokens[0]

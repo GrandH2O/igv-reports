@@ -1,11 +1,11 @@
-from igv_reports.chralias import build_aliastable
+from igv_reports.chralias import build_aliastable, ChrAliasMixin
 from igv_reports.stream import getstream
 from igv_reports.featureTree import FeatureTree
 from igv_reports.feature import Feature
 
 from collections import ChainMap
 
-class WigReader:
+class WigReader(ChrAliasMixin):
 
     def __init__(self, file):
         self.file = file
@@ -54,12 +54,6 @@ class WigReader:
             for f in feat:
                 file_string += f.text
         return file_string
-
-    def get_chrname(self, c):
-        if c in self.aliastable:
-            return self.aliastable[c]
-        else:
-            return c
 
 def parse_wig_header(header):
     # parse the key=value pairs in the header

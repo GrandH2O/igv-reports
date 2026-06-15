@@ -1,7 +1,7 @@
 from . import regions
 from pytwobit import TwoBit
 
-from .chr_alias import get_chromosome_alias
+from .chralias import get_alias as get_chromosome_alias
 
 
 class TwoBitReader:
