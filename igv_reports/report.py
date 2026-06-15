@@ -493,7 +493,7 @@ def inline_script(line, o, source_type):
     if s > 0:
         e = line.find('">', s)
         url = line[s + offset:e]
-        response = urlopen(url)
+        response = urlopen(url, timeout=60)
         content = response.read().decode('utf-8')
         response.close()
         o.write(content)

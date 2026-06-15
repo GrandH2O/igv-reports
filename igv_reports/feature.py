@@ -27,7 +27,7 @@ def get_featurereader(config):
         # Might be a tabix file
         try:
             return TabixFeatureReader(pysam.TabixFile(path))
-        except:
+        except (OSError, ValueError):
             return FeatureReader(path)
 
     else:

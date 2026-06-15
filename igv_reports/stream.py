@@ -6,7 +6,7 @@ def getstream(file):
     # TODO -- gcs
 
     if file.startswith('http://') or file.startswith('https://'):
-        response = requests.get(file)
+        response = requests.get(file, timeout=60)
         status_code = response.status_code  # TODO Do something with this
 
         if file.endswith('.gz'):
@@ -32,9 +32,9 @@ def getstream(file):
 def resource_exists(url):
 
     try:
-        response = requests.get(url)
+        response = requests.head(url, timeout=30, allow_redirects=True)
         status_code = response.status_code
         return status_code >= 200 and status_code < 400
-    except:
+    except (requests.RequestException, OSError):
         return False
 

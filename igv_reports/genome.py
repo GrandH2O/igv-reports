@@ -6,7 +6,7 @@ import json
 def get_genome(id):
 
     genomes_url = "https://igv.org/genomes/genomes3.json"
-    r = requests.get(genomes_url)
+    r = requests.get(genomes_url, timeout=60)
 
     if r.status_code == 200:
         genomes = r.json()
