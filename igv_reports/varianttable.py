@@ -1,7 +1,11 @@
 import json
+import logging
+
 import pysam
 import html
 from .feature import Feature
+
+logger = logging.getLogger(__name__)
 
 
 
@@ -133,12 +137,7 @@ class VariantTable:
 
             for h in self.sample_fields:
                 for sample, values in variant.samples.items():
-                    v = ''
-                    try:
-                        v = values[h]
-                    except KeyError:
-                        # ignore if key is not present
-                        pass
+                    v = values.get(h, '')
 
                     obj[f'{sample}:{h}'] = render_values(v)
 

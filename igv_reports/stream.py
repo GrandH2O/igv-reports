@@ -1,13 +1,16 @@
 import gzip
 import io
+import logging
 import requests
+
+logger = logging.getLogger(__name__)
 
 def getstream(file):
     # TODO -- gcs
 
     if file.startswith('http://') or file.startswith('https://'):
         response = requests.get(file)
-        status_code = response.status_code  # TODO Do something with this
+        response.raise_for_status()
 
         if file.endswith('.gz'):
             content = response.content
@@ -35,6 +38,6 @@ def resource_exists(url):
         response = requests.get(url)
         status_code = response.status_code
         return status_code >= 200 and status_code < 400
-    except:
+    except requests.RequestException:
         return False
 

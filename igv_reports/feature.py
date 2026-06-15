@@ -1,7 +1,11 @@
+import logging
+
 import pysam
 from igv_reports.featureTree import FeatureTree
 from igv_reports.chralias import get_alias
 from igv_reports.stream import getstream
+
+logger = logging.getLogger(__name__)
 
 class Feature:
 
@@ -27,7 +31,8 @@ def get_featurereader(config):
         # Might be a tabix file
         try:
             return TabixFeatureReader(pysam.TabixFile(path))
-        except:
+        except (OSError, ValueError) as e:
+            logger.warning("Failed to open '%s' as tabix file, falling back to non-indexed reader: %s", path, e)
             return FeatureReader(path)
 
     else:
@@ -85,7 +90,7 @@ class TabixFeatureReader:
                 return value
             except ValueError:
                 self.aliastable[chr] = None
-                print(f'WARNING: No data with sequence name {chr} found in file {self.file.filename}')
+                logger.warning("No data with sequence name '%s' found in file %s", chr, self.file.filename)
                 return []
 
     def get_chrname(self, c):

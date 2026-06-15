@@ -1,6 +1,10 @@
+import logging
+
 import pysam
 from igv_reports.featureTree import FeatureTree
 from igv_reports.chralias import build_aliastable, get_alias
+
+logger = logging.getLogger(__name__)
 
 
 class VcfReader:
@@ -74,7 +78,7 @@ class VcfReader:
                     return value
                 except ValueError:
                     self.aliastable[chr] = None
-                    print(f'WARNING: No data with sequence name {chr} found in file {vcf.filename}')
+                    logger.warning("No data with sequence name '%s' found in file %s", chr, vcf.filename)
                     return []
 
         else:
